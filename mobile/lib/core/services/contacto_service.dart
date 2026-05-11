@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import '../constants/api_constants.dart';
 import '../models/contacto_emergencia.dart';
 import '../services/api_service.dart';
@@ -16,20 +17,25 @@ class ContactoService {
     required String nombre,
     required String telefono,
     required String relacion,
-    bool esPrincipal = false,
   }) async {
-    final res = await ApiService.post(ApiConstants.contactosEmergencia, data: {
-      'usuario_id'       : usuarioId,
-      'nombre_contacto'  : nombre,
-      'telefono_contacto': telefono,
-      'relacion_contacto': relacion,
-      'es_principal'     : esPrincipal,
-    });
-    final data = res.data['data'] ?? res.data;
-    return ContactoEmergencia.fromJson(data as Map<String, dynamic>);
+    try {
+      final res = await ApiService.post(ApiConstants.contactosEmergencia, data: {
+        'usuario_id'       : usuarioId,
+        'nombre_contacto'  : nombre,
+        'telefono_contacto': telefono,
+        'relacion_contacto': relacion,
+      });
+      return ContactoEmergencia.fromJson(res.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw Exception(ApiService.mensajeError(e));
+    }
   }
 
   static Future<void> eliminar(int id) async {
-    await ApiService.delete('${ApiConstants.contactosEmergencia}/$id');
+    try {
+      await ApiService.delete('${ApiConstants.contactosEmergencia}/$id');
+    } on DioException catch (e) {
+      throw Exception(ApiService.mensajeError(e));
+    }
   }
 }

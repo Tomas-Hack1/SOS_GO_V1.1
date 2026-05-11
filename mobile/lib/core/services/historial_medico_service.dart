@@ -15,15 +15,14 @@ class HistorialMedicoService {
     required int    usuarioId,
     required String tipo,
     required String descripcion,
-    String?         medicamento,
-    String?         dosis,
+    String?         fechaInicio,
   }) async {
     final res = await ApiService.post(ApiConstants.historialMedico, data: {
       'usuario_id'            : usuarioId,
       'tipo_historial'        : tipo,
       'descripcion_historial' : descripcion,
-      if (medicamento != null) 'medicamento': medicamento,
-      if (dosis != null)       'dosis'      : dosis,
+      if (fechaInicio != null) 'fecha_inicio_historial': fechaInicio,
+      'activo_historial'      : true,
     });
     final data = res.data['data'] ?? res.data;
     return HistorialMedico.fromJson(data as Map<String, dynamic>);

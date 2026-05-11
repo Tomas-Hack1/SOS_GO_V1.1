@@ -5,14 +5,16 @@ import '../models/solicitud.dart';
 import '../models/paramedico.dart';
 import '../services/paramedico_service.dart';
 import '../services/location_service.dart';
+import '../services/websocket_service.dart';
 
 class ParamedicoSolicitudProvider extends ChangeNotifier {
   List<Solicitud> _pendientes   = [];
   Solicitud?      _activa;
   bool            _loading      = false;
   String?         _error;
-  Timer?          _gpsTimer;
-  LatLng?         _ubicacionActual;
+
+  StreamSubscription<LatLng>? _gpsSubscription;
+  LatLng?                    _ubicacionActual;  
 
   List<Solicitud> get pendientes      => _pendientes;
   Solicitud?      get activa          => _activa;
@@ -38,6 +40,13 @@ class ParamedicoSolicitudProvider extends ChangeNotifier {
       await ParamedicoService.actualizarEstado(solicitudId, estado);
       if (_activa?.id == solicitudId) {
         _activa = await ParamedicoService.getSolicitud(solicitudId);
+
+        if(estado == 'en_curso' || estado == 'aceptada') {
+          _conectarASolicitud(solicitudId);
+        } else if(estado == 'finalizada' || estado == 'cancelada') {
+          detenerEnvioGPS();
+          WebSocketService.unsubscribe('private-solicitud.$solicitudId');
+      }
       }
       notifyListeners();
       return true;
@@ -53,27 +62,52 @@ class ParamedicoSolicitudProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void iniciarEnvioGPS(TurnoActivo turno) {
-    _gpsTimer?.cancel();
-    _gpsTimer = Timer.periodic(const Duration(seconds: 15), (_) async {
-      try {
-        final pos = await LocationService.getCurrentLocation();
-        _ubicacionActual = pos;
-        if (turno.ambulanciaPlaca != null) {
-          await ParamedicoService.enviarUbicacion(
-            ambulanciaId: turno.id,
-            lat         : pos.latitude,
-            lng         : pos.longitude,
-          );
+  void _conectarASolicitud(int solicitudId) {
+    WebSocketService.subscribeToSolicitud(solicitudId, (data) {
+      final updated = Solicitud.fromJson(data['solicitud']);
+      
+      if(_activa?.id == updated.id) {
+        _activa = updated;
+
+        if(!updated.estaActiva) {
+          detenerEnvioGPS();
+          WebSocketService.unsubscribe('private-solicitud.$solicitudId');
         }
-        notifyListeners();
-      } catch (_) {}
+      }
+      notifyListeners();
     });
   }
 
+
+  void iniciarEnvioGPS(TurnoActivo turno) {
+    _gpsSubscription?.cancel();
+    _gpsSubscription = LocationService.watchLocationBackground().listen(
+      (LatLng pos) async {
+        _ubicacionActual = pos;
+        notifyListeners();
+
+        if(turno.ambulanciaPlaca != null) {
+          try {
+            await ParamedicoService.enviarUbicacion(
+              ambulanciaId : turno.id,
+              lat          : pos.latitude,
+              lng          : pos.longitude,
+            );
+          } catch (_) {
+            
+           }
+        }
+      },
+      onError: (error){
+        _error = "Error de GPS: $error";
+        notifyListeners();
+      },
+    );
+ }
+  
   void detenerEnvioGPS() {
-    _gpsTimer?.cancel();
-    _gpsTimer = null;
+    _gpsSubscription?.cancel();
+    _gpsSubscription = null;
   }
 
   void clearError() {
@@ -83,7 +117,8 @@ class ParamedicoSolicitudProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    _gpsTimer?.cancel();
+    _gpsSubscription?.cancel();
+    WebSocketService.disconnect();
     super.dispose();
   }
 }

@@ -88,12 +88,29 @@ class _TabHistorialState extends State<TabHistorial> {
 
   Widget _buildError() => Center(
     child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-      const Icon(Icons.error_outline, size: 48, color: AppColors.error),
-      const SizedBox(height: 12),
-      Text(_error!, textAlign: TextAlign.center,
-        style: const TextStyle(fontFamily: 'Poppins', color: AppColors.error)),
+      const Icon(Icons.wifi_off_rounded, size: 64, color: AppColors.textHint),
       const SizedBox(height: 16),
-      ElevatedButton(onPressed: _cargar, child: const Text('Reintentar')),
+      const Text('Sin historial disponible',
+        style: TextStyle(fontFamily: 'Poppins', fontSize: 16,
+          fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+      const SizedBox(height: 8),
+      const Text('No se pudo cargar el historial.\nVerifica tu conexión.',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontFamily: 'Poppins', fontSize: 13,
+          color: AppColors.textHint)),
+      const SizedBox(height: 20),
+      ElevatedButton.icon(
+        onPressed: _cargar,
+        icon : const Icon(Icons.refresh),
+        label: const Text('Reintentar',
+          style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+      ),
     ]),
   );
 }

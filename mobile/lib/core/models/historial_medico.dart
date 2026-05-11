@@ -2,33 +2,46 @@ class HistorialMedico {
   final int     id;
   final String  tipo;
   final String  descripcion;
-  final String? medicamento;
-  final String? dosis;
+  final String? fechaInicio;
+  final bool    activo;
 
   const HistorialMedico({
     required this.id,
     required this.tipo,
     required this.descripcion,
-    this.medicamento,
-    this.dosis,
+    this.fechaInicio,
+    this.activo = true,
   });
 
   factory HistorialMedico.fromJson(Map<String, dynamic> json) =>
       HistorialMedico(
-        id          : json['id'] as int,
-        tipo        : json['tipo_historial'] as String? ?? '',
-        descripcion : json['descripcion_historial'] as String? ?? '',
-        medicamento : json['medicamento'] as String?,
-        dosis       : json['dosis'] as String?,
+        id         : json['id'] as int,
+        tipo       : json['tipo'] as String? ?? '',
+        descripcion: json['descripcion'] as String? ?? '',
+        fechaInicio: json['fecha_inicio'] as String?,
+        activo     : json['activo'] as bool? ?? true,
       );
 
-  Map<String, dynamic> toJson(int usuarioId) => {
-    'usuario_id'            : usuarioId,
-    'tipo_historial'        : tipo,
-    'descripcion_historial' : descripcion,
-    if (medicamento != null) 'medicamento': medicamento,
-    if (dosis != null)       'dosis'      : dosis,
-  };
+  // Tipos válidos según el backend
+  static const tipos = ['alergia', 'condicion', 'medicamento', 'cirugia'];
 
-  static const tipos = ['alergia', 'condicion', 'medicamento', 'cirugia', 'otro'];
+  String get tipoLabel {
+    switch (tipo) {
+      case 'alergia'    : return 'Alergia';
+      case 'condicion'  : return 'Condición';
+      case 'medicamento': return 'Medicamento';
+      case 'cirugia'    : return 'Cirugía';
+      default           : return tipo;
+    }
+  }
+
+  String get emoji {
+    switch (tipo) {
+      case 'alergia'    : return '⚠️';
+      case 'condicion'  : return '🫀';
+      case 'medicamento': return '💊';
+      case 'cirugia'    : return '🔬';
+      default           : return '📋';
+    }
+  }
 }

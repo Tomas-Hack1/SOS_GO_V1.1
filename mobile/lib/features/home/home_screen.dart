@@ -4,6 +4,7 @@ import '../perfil/perfil_screen.dart';
 import 'tab_inicio.dart';
 import 'tab_historial.dart';
 import 'tab_guias.dart';
+import 'tab_info.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,6 +20,7 @@ class _HomeScreenState extends State<HomeScreen> {
     TabInicio(),
     TabHistorial(),
     TabGuias(),
+    TabInfo(),
     PerfilScreen(),
   ];
 
@@ -27,12 +29,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: IndexedStack(index: _tabIndex, children: _tabs),
       bottomNavigationBar: NavigationBar(
-        selectedIndex    : _tabIndex,
+        selectedIndex        : _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
-        backgroundColor  : AppColors.surface,
-        indicatorColor   : AppColors.primary.withValues(alpha: 0.12),
-        labelBehavior    : NavigationDestinationLabelBehavior.alwaysShow,
-        destinations     : const [
+        backgroundColor      : AppColors.surface,
+        indicatorColor       : AppColors.primary.withValues(alpha: 0.12),
+        labelBehavior        : NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: const [
           NavigationDestination(
             icon        : Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home, color: AppColors.primary),
@@ -47,6 +49,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon        : Icon(Icons.menu_book_outlined),
             selectedIcon: Icon(Icons.menu_book, color: AppColors.primary),
             label       : 'Guías AP',
+          ),
+          NavigationDestination(
+            icon        : Icon(Icons.info_outline),
+            selectedIcon: Icon(Icons.info, color: AppColors.primary),
+            label       : 'Info',
           ),
           NavigationDestination(
             icon        : Icon(Icons.person_outline),

@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../storage/app_storage.dart';
+import 'package:flutter/material.dart';
+import '../constants/globals.dart';
+import '../../features/auth/role_selection_screen.dart';
 
 class ApiService {
   static final Dio _dio = Dio(BaseOptions(
@@ -23,7 +26,15 @@ class ApiService {
         }
         handler.next(options);
       },
-      onError: (error, handler) {
+      onError: (DioException error, handler) async {
+        if (error.response?.statusCode == 401) {
+          await AppStorage.clear();
+          if (navigatorKey.currentContext != null) {
+            Navigator.of(navigatorKey.currentContext!).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
+              (route) => false,);
+        }
+      }    
         handler.next(error);
       },
     ));

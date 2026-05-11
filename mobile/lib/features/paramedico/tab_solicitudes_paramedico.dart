@@ -7,7 +7,7 @@ import '../../core/models/paramedico.dart';
 import '../../core/providers/auth_paramedico_provider.dart';
 import '../../core/providers/paramedico_solicitud_provider.dart';
 import '../auth/role_selection_screen.dart';
-import 'detalle_solicitud_paramedico_screen.dart';
+import 'mapa_respuesta_screen.dart';
 
 class TabSolicitudesParamedico extends StatelessWidget {
   const TabSolicitudesParamedico({super.key});
@@ -68,14 +68,19 @@ class TabSolicitudesParamedico extends StatelessWidget {
                               separatorBuilder: (_, __) =>
                                   const SizedBox(height: 12),
                               itemBuilder    : (ctx, i) =>
-                                  _SolicitudPendienteCard(
-                                    solicitud: prov.pendientes[i],
-                                    onTap: () => Navigator.push(ctx,
-                                      MaterialPageRoute(builder: (_) =>
-                                        DetalleSolicitudParamedicoScreen(
-                                          solicitud: prov.pendientes[i]))),
-                                  ),
-                            ),
+                                _SolicitudPendienteCard(
+                                 solicitud: prov.pendientes[i],
+                                 onTap: () {
+                                    // 1. Inyectar la solicitud en el estado global
+                                    prov.seleccionarSolicitud(prov.pendientes[i]);
+          
+                                    // 2. Navegar a la pantalla del mapa
+                                    Navigator.push(ctx,
+                                     MaterialPageRoute(builder: (_) => const MapaRespuestaScreen()),
+                                    );
+                                 },
+                              ),
+                           ),
                           ),
           ),
         ],

@@ -21,7 +21,7 @@ dependencies:
   flutter_secure_storage: ^9.0.0
 
   # Mapa (OpenStreetMap, sin API key)
-  flutter_map: ^6.2.1
+  flutter_map: ^8.3.0
   latlong2: ^0.9.1
 
   # GPS
@@ -39,6 +39,8 @@ dependencies:
   url_launcher: ^6.3.0
 
   cupertino_icons: ^1.0.6
+  pusher_channels_flutter: ^2.4.0
+  flutter_dotenv: ^6.0.1
 
 dev_dependencies:
   flutter_test:
@@ -48,6 +50,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - .env
     - assets/images/
     - assets/icons/
   fonts:

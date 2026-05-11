@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -31,12 +32,39 @@ class LocationService {
     return LatLng(pos.latitude, pos.longitude);
   }
 
-  static Stream<LatLng> watchLocation() {
-    return Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
+  // Método específico para el seguimiento continuo del paramédico
+  static Stream<LatLng> watchLocationBackground() {
+    late LocationSettings locationSettings;
+
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      locationSettings = AndroidSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 10, // actualizar cada 10 metros
-      ),
-    ).map((pos) => LatLng(pos.latitude, pos.longitude));
+        distanceFilter: 5, // Emite actualización si se mueve 5 metros
+        forceLocationManager: true,
+        // Configuración crítica: Mantiene vivo el proceso en segundo plano
+        foregroundNotificationConfig: const ForegroundNotificationConfig(
+          notificationText: "SOS Go está transmitiendo ubicación de la ambulancia al usuario.",
+          notificationTitle: "Transmisión GPS Activa",
+          enableWakeLock: true,
+        ),
+      );
+    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+      locationSettings = AppleSettings(
+        accuracy: LocationAccuracy.high,
+        activityType: ActivityType.automotiveNavigation,
+        distanceFilter: 5,
+        pauseLocationUpdatesAutomatically: false,
+        // Configuración crítica: Indicador visual en iOS para mantener el GPS
+        showBackgroundLocationIndicator: true,
+      );
+    } else {
+      locationSettings = const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 5,
+      );
+    }
+
+    return Geolocator.getPositionStream(locationSettings: locationSettings)
+        .map((pos) => LatLng(pos.latitude, pos.longitude));
   }
 }

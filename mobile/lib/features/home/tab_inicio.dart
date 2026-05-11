@@ -47,9 +47,23 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
 
   void _mostrarDialogoSOS() {
     final prov = context.read<SolicitudProvider>();
-    if (prov.tipos.isEmpty) {
+    if (prov.cargandoTipos) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Cargando tipos de emergencia...')),
+      );
+      return;
+    }
+    if (prov.tipos.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('No hay conexión con el servidor'),
+          backgroundColor: AppColors.error,
+          action: SnackBarAction(
+            label    : 'Reintentar',
+            textColor: Colors.white,
+            onPressed: () => prov.cargarTiposEmergencia(),
+          ),
+        ),
       );
       return;
     }
@@ -67,6 +81,8 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
     final prov      = context.watch<SolicitudProvider>();
     final ubicacion = prov.ubicacionActual;
     final hayActiva = prov.solicitudActiva != null;
+    // MODIFICADO: Se extrae la ubicación de la ambulancia para usarla en la lógica de centrado
+    final ambulanciaCoord = prov.ubicacionAmbulancia;
 
     return Scaffold(
       body: Stack(
@@ -74,39 +90,50 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
           FlutterMap(
             mapController: _mapController,
             options: MapOptions(
-              initialCenter: ubicacion ?? const LatLng(4.6097, -74.0817),
+              // MODIFICADO: Ahora el mapa intenta centrarse en la ambulancia si existe, 
+              // de lo contrario usa la ubicación del usuario.
+              initialCenter: ambulanciaCoord ?? ubicacion ?? const LatLng(4.6097, -74.0817),
               initialZoom : 15,
+              // AGREGADO: Se desactiva la rotación para que el mapa siempre apunte al Norte en emergencias
+              interactionOptions: const InteractionOptions(
+                flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+            ),
             ),
             children: [
               TileLayer(
-                urlTemplate        : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                urlTemplate         : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                 userAgentPackageName: 'com.sosgo.app',
               ),
-              if (ubicacion != null)
-                MarkerLayer(markers: [
-                  Marker(
-                    point : ubicacion,
-                    width : 60, height: 60,
-                    child : _buildUserMarker(),
-                  ),
-                ]),
-              if (prov.ubicacionAmbulancia != null)
-                MarkerLayer(markers: [
-                  Marker(
-                    point : prov.ubicacionAmbulancia!,
-                    width : 50, height: 50,
-                    child : _buildAmbulanciaMarker(),
-                  ),
-                ]),
-              if (ubicacion != null && prov.ubicacionAmbulancia != null)
-                PolylineLayer(polylines: [
-                  Polyline(
-                    points     : [ubicacion, prov.ubicacionAmbulancia!],
-                    color      : AppColors.secondary.withValues(alpha: 0.7),
-                    strokeWidth: 3,
-                    isDotted   : true,
-                  ),
-                ]),
+              // MODIFICADO: Se unificaron los marcadores en una sola MarkerLayer para mejor rendimiento
+              MarkerLayer(
+                markers: [
+                  if (ubicacion != null)
+                    Marker(
+                      point : ubicacion,
+                      width : 60, height: 60,
+                      child : _buildUserMarker(),
+                    ),
+                  // MODIFICADO: El marcador de la ambulancia ahora es reactivo a prov.ubicacionAmbulancia
+                  if (ambulanciaCoord != null)
+                    Marker(
+                      point : ambulanciaCoord,
+                      width : 50, height: 50,
+                      child : _buildAmbulanciaMarker(),
+                    ),
+                ],
+              ),
+              // MODIFICADO: La línea (Polyline) ahora usa AppColors.primary para mayor visibilidad
+              if (ubicacion != null && ambulanciaCoord != null)
+                PolylineLayer(
+                  polylines: [
+                    Polyline(
+                      points     : [ubicacion, ambulanciaCoord],
+                      color      : AppColors.primary.withOpacity(0.5),
+                      strokeWidth: 4,
+                      pattern: const StrokePattern.dotted(),
+                    ),
+                  ],
+                ),
             ],
           ),
 
@@ -151,9 +178,9 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
             bottom: 32, left: 0, right: 0,
             child: Center(
               child: FadeInUp(
-                delay: const Duration(milliseconds: 300),
                 child: hayActiva
-                    ? _buildBtnCentrar(ubicacion)
+                    // MODIFICADO: Ahora se pasan ambas coordenadas al botón de centrado
+                    ? _buildBtnCentrar(ubicacion, ambulanciaCoord)
                     : _buildBtnSOS(),
               ),
             ),
@@ -166,7 +193,9 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
               heroTag        : 'gps',
               backgroundColor: AppColors.surface,
               onPressed      : () {
-                if (ubicacion != null) _mapController.move(ubicacion, 15);
+                // MODIFICADO: El botón de GPS ahora prioriza seguir a la ambulancia si está activa
+                final destino = ambulanciaCoord ?? ubicacion;
+                if (destino != null) _mapController.move(destino, 15);
               },
               child: const Icon(Icons.my_location, color: AppColors.primary),
             ),
@@ -237,15 +266,15 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
             color    : AppColors.primary,
             boxShadow: [
               BoxShadow(
-                color      : AppColors.primary.withValues(alpha: 0.5),
+                color      : AppColors.primary.withOpacity(0.5),
                 blurRadius : 30,
                 spreadRadius: 10,
               ),
             ],
           ),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            const Icon(Icons.emergency, color: Colors.white, size: 48),
-            const Text('SOS', style: TextStyle(fontFamily: 'Poppins',
+          child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(Icons.emergency, color: Colors.white, size: 48),
+            Text('SOS', style: TextStyle(fontFamily: 'Poppins',
               color: Colors.white, fontWeight: FontWeight.w900,
               fontSize: 20, letterSpacing: 4)),
           ]),
@@ -254,13 +283,18 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
     ),
   );
 
-  Widget _buildBtnCentrar(LatLng? ubicacion) => ElevatedButton.icon(
-    onPressed: () { if (ubicacion != null) _mapController.move(ubicacion, 15); },
-    icon : const Icon(Icons.my_location),
-    label: const Text('Ver mi ubicación',
-      style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
+  // MODIFICADO: El botón de centrado ahora cambia dinámicamente si la ambulancia está en camino
+  Widget _buildBtnCentrar(LatLng? userLoc, LatLng? ambLoc) => ElevatedButton.icon(
+    onPressed: () { 
+      final destino = ambLoc ?? userLoc;
+      if (destino != null) _mapController.move(destino, 15); 
+    },
+    icon : Icon(ambLoc != null ? Icons.medical_services : Icons.my_location),
+    label: Text(ambLoc != null ? 'Seguir ambulancia' : 'Ver mi ubicación',
+      style: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
     style: ElevatedButton.styleFrom(
-      backgroundColor: AppColors.secondary,
+      // MODIFICADO: Cambia de color a azul (secondary) si no hay ambulancia, o rojo (primary) si sí hay.
+      backgroundColor: ambLoc != null ? AppColors.primary : AppColors.secondary,
       foregroundColor: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
       shape  : RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
@@ -270,7 +304,7 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
   Widget _buildUserMarker() => Stack(alignment: Alignment.center, children: [
     Container(width: 60, height: 60,
       decoration: BoxDecoration(shape: BoxShape.circle,
-        color: AppColors.primary.withValues(alpha: 0.15))),
+        color: AppColors.primary.withOpacity(0.15))),
     Container(width: 22, height: 22,
       decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primary),
       child: const Icon(Icons.person, color: Colors.white, size: 14)),
@@ -303,7 +337,7 @@ class _TabInicioState extends State<TabInicio> with TickerProviderStateMixin {
   );
 }
 
-// ── Bottom sheet selección tipo emergencia ─────────────────────────────────
+// ── Bottom sheet selección tipo emergencia (Sin cambios estructurales) ────────────────────────
 class _SeleccionEmergenciaSheet extends StatefulWidget {
   final List<TipoEmergencia> tipos;
   const _SeleccionEmergenciaSheet({required this.tipos});
@@ -421,7 +455,7 @@ class _TipoEmergenciaTile extends StatelessWidget {
         padding    : const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration : BoxDecoration(
           color : seleccionado
-              ? AppColors.primary.withValues(alpha: 0.1)
+              ? AppColors.primary.withOpacity(0.1)
               : AppColors.background,
           border: Border.all(
             color: seleccionado ? AppColors.primary : AppColors.divider,

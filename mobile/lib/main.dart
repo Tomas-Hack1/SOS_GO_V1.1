@@ -6,13 +6,19 @@ import 'core/providers/auth_provider.dart';
 import 'core/providers/auth_paramedico_provider.dart';
 import 'core/providers/solicitud_provider.dart';
 import 'core/providers/paramedico_solicitud_provider.dart';
+import 'widgets/sos_logo.dart';
 import 'core/storage/app_storage.dart';
 import 'features/auth/role_selection_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/paramedico/home_paramedico_screen.dart';
+import 'core/constants/globals.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
-void main() {
+Future<void> main() async{
   WidgetsFlutterBinding.ensureInitialized();
+
+  await dotenv.load(fileName: ".env");
+  
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
@@ -34,6 +40,7 @@ class SosGoApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => ParamedicoSolicitudProvider()),
       ],
       child: MaterialApp(
+        navigatorKey             : navigatorKey,
         title                    : 'SOS Go',
         debugShowCheckedModeBanner: false,
         theme                    : _buildTheme(),
@@ -141,11 +148,16 @@ class _SplashScreen extends StatelessWidget {
       backgroundColor: AppColors.primary,
       body: Center(
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(Icons.emergency, color: Colors.white, size: 80),
-          SizedBox(height: 16),
+          SosLogo(size: 100),
+          SizedBox(height: 20),
           Text('SOS Go',
-            style: TextStyle(color: Colors.white, fontSize: 36,
-              fontWeight: FontWeight.w900, letterSpacing: 2)),
+            style: TextStyle(
+              fontFamily  : 'Poppins',
+              color       : Colors.white,
+              fontSize    : 36,
+              fontWeight  : FontWeight.w900,
+              letterSpacing: 2,
+            )),
           SizedBox(height: 32),
           CircularProgressIndicator(color: Colors.white70, strokeWidth: 2),
         ]),

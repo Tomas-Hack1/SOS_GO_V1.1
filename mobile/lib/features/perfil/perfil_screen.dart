@@ -6,6 +6,8 @@ import '../../core/models/contacto_emergencia.dart';
 import '../../core/providers/auth_provider.dart';
 import '../../core/services/contacto_service.dart';
 import '../../widgets/custom_text_field.dart';
+import 'historial_medico_screen.dart';
+import 'cobertura_salud_screen.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({super.key});
@@ -141,6 +143,30 @@ class _PerfilScreenState extends State<PerfilScreen> {
                       onAgregar       : _agregarContacto,
                       onEliminar      : _eliminarContacto,
                     ),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Accesos rápidos a otras secciones
+                  FadeInUp(delay: const Duration(milliseconds: 250), child:
+                    Column(children: [
+                      _AccesoRapido(
+                        icono   : Icons.medical_information_outlined,
+                        titulo  : 'Historial médico',
+                        subtitulo: 'Alergias, condiciones y medicamentos',
+                        onTap   : () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) =>
+                            const HistorialMedicoScreen())),
+                      ),
+                      const SizedBox(height: 10),
+                      _AccesoRapido(
+                        icono   : Icons.health_and_safety_outlined,
+                        titulo  : 'Cobertura de salud',
+                        subtitulo: 'EPS, ARL, régimen y SOAT',
+                        onTap   : () => Navigator.push(context,
+                          MaterialPageRoute(builder: (_) =>
+                            const CoberturaSaludScreen())),
+                      ),
+                    ]),
                   ),
                 ],
               ),
@@ -288,12 +314,14 @@ class _FormContactoSheetState extends State<_FormContactoSheet> {
         relacion   : _relacion,
       );
       if (mounted) Navigator.pop(context, contacto);
-    } catch (_) {
+    } catch (e) {
       setState(() => _loading = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No se pudo guardar el contacto'),
-            backgroundColor: AppColors.error));
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: AppColors.error,
+          ));
       }
     }
   }
@@ -426,4 +454,55 @@ class _Item {
   final String   etiqueta;
   final String   valor;
   const _Item(this.icono, this.etiqueta, this.valor);
+}
+
+class _AccesoRapido extends StatelessWidget {
+  final IconData     icono;
+  final String       titulo;
+  final String       subtitulo;
+  final VoidCallback onTap;
+
+  const _AccesoRapido({
+    required this.icono,
+    required this.titulo,
+    required this.subtitulo,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color       : AppColors.surface,
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap       : onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          Container(
+            width : 44, height: 44,
+            decoration: BoxDecoration(
+              color       : AppColors.primary.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icono, color: AppColors.primary, size: 22),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titulo,
+                  style: const TextStyle(fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w600, fontSize: 14,
+                    color: AppColors.textPrimary)),
+                Text(subtitulo,
+                  style: const TextStyle(fontFamily: 'Poppins',
+                    fontSize: 12, color: AppColors.textSecondary)),
+              ]),
+          ),
+          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+        ]),
+      ),
+    ),
+  );
 }

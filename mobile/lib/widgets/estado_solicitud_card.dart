@@ -48,14 +48,14 @@ class EstadoSolicitudCard extends StatelessWidget {
         decoration  : BoxDecoration(
           color        : AppColors.surface,
           borderRadius : BorderRadius.circular(20),
-          border       : Border.all(color: color.withOpacity(0.3), width: 2),
+          border       : Border.all(color: color.withValues(alpha:0.3), width: 2),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           // Estado actual
           Row(children: [
             Container(
               padding    : const EdgeInsets.all(8),
-              decoration : BoxDecoration(color: color.withOpacity(0.1), shape: BoxShape.circle),
+              decoration : BoxDecoration(color: color.withValues(alpha:0.1), shape: BoxShape.circle),
               child      : Icon(_iconos[estado] ?? Icons.info, color: color, size: 22),
             ),
             const SizedBox(width: 10),
@@ -69,7 +69,7 @@ class EstadoSolicitudCard extends StatelessWidget {
             if (solicitud.tiempoEstimado != null)
               Container(
                 padding    : const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration : BoxDecoration(color: AppColors.secondary.withOpacity(0.1),
+                decoration : BoxDecoration(color: AppColors.secondary.withValues(alpha:0.1),
                   borderRadius: BorderRadius.circular(20)),
                 child: Text('~${solicitud.tiempoEstimado} min',
                   style: TextStyle(fontFamily: 'Poppins', color: AppColors.secondary,
@@ -152,9 +152,9 @@ class EstadoSolicitudCard extends StatelessWidget {
     return Container(
       padding    : const EdgeInsets.all(10),
       decoration : BoxDecoration(
-        color        : AppColors.secondary.withOpacity(0.05),
+        color        : AppColors.secondary.withValues(alpha:0.05),
         borderRadius : BorderRadius.circular(10),
-        border       : Border.all(color: AppColors.secondary.withOpacity(0.2)),
+        border       : Border.all(color: AppColors.secondary.withValues(alpha:0.2)),
       ),
       child: Row(children: [
         const Icon(Icons.airport_shuttle, color: AppColors.secondary, size: 20),

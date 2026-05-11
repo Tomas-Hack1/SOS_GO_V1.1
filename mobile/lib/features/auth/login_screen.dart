@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/providers/auth_provider.dart';
+import '../../widgets/sos_logo.dart';
 import 'register_screen.dart';
+import 'forgot_password_screen.dart';
 import '../home/home_screen.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/sos_loading_button.dart';
@@ -73,14 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 FadeInDown(
                   child: Column(
                     children: [
-                      Container(
-                        width: 90, height: 90,
-                        decoration: const BoxDecoration(
-                          color : AppColors.primary,
-                          shape : BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.emergency, color: Colors.white, size: 50),
-                      ),
+                      const SosLogo(size: 100),
                       const SizedBox(height: 20),
                       Text('SOS Go',
                         style: TextStyle(fontFamily: 'Poppins', 
@@ -155,6 +150,23 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
 
+                const SizedBox(height: 12),
+
+                // Olvidé mi contraseña
+                FadeInUp(delay: const Duration(milliseconds: 550), child:
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: GestureDetector(
+                      onTap: () => Navigator.push(context,
+                        MaterialPageRoute(builder: (_) => const ForgotPasswordScreen())),
+                      child: Text('¿Olvidaste tu contraseña?',
+                        style: TextStyle(fontFamily: 'Poppins',
+                          color: AppColors.primary, fontSize: 13,
+                          fontWeight: FontWeight.w500)),
+                    ),
+                  ),
+                ),
+
                 const SizedBox(height: 24),
 
                 FadeInUp(delay: const Duration(milliseconds: 600), child:
@@ -167,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         onTap: () => Navigator.push(context,
                           MaterialPageRoute(builder: (_) => const RegisterScreen())),
                         child: Text('Regístrate',
-                          style: TextStyle(fontFamily: 'Poppins', 
+                          style: TextStyle(fontFamily: 'Poppins',
                             color: AppColors.primary, fontWeight: FontWeight.w600)),
                       ),
                     ],

@@ -1,10 +1,10 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import '../models/solicitud.dart';
 import '../models/tipo_emergencia.dart';
 import '../services/solicitud_service.dart';
 import '../services/location_service.dart';
+import '../services/websocket_service.dart';
 
 enum SolicitudEstado { idle, cargando, activa, error }
 
@@ -16,7 +16,6 @@ class SolicitudProvider extends ChangeNotifier {
   LatLng?          _ubicacionAmbulancia;
   String?          _error;
   bool             _cargandoTipos   = false;
-  Timer?           _pollingTimer;
 
   SolicitudEstado      get estado             => _estado;
   Solicitud?           get solicitudActiva    => _solicitudActiva;
@@ -76,43 +75,53 @@ class SolicitudProvider extends ChangeNotifier {
       _estado = SolicitudEstado.activa;
       notifyListeners();
 
-      // Polling cada 10 segundos para actualizar el estado
-      _iniciarPolling();
+     _conectarASolicitud(_solicitudActiva!.id);
       return true;
+      
     } catch (e) {
-      _error  = e.toString().replaceFirst('Exception: ', '');
+      _error = e.toString().replaceFirst('Exception: ', '');
       _estado = SolicitudEstado.idle;
       notifyListeners();
       return false;
     }
   }
 
-  void _iniciarPolling() {
-    _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
-      if (_solicitudActiva == null) return;
-      try {
-        final updated = await SolicitudService.getSolicitud(_solicitudActiva!.id);
-        _solicitudActiva = updated;
+  void _conectarASolicitud(int solicitudId)  {
+    WebSocketService.subscribeToSolicitud(solicitudId, (data) {
+      final updated = Solicitud.fromJson(data['solicitud']);
+      _solicitudActiva = updated;
 
-        // Si ya fue finalizada o cancelada, detener polling
-        if (!updated.estaActiva) {
-          _pollingTimer?.cancel();
-          if (updated.estadoActual == 'finalizada') {
-            _estado = SolicitudEstado.idle;
-          }
+      if(!updated.estaActiva) {
+        if(updated.estadoActual == 'finalizada' || updated.estadoActual == 'cancelada') {
+          _estado = SolicitudEstado.idle;
+          WebSocketService.unsubscribe('private-solicitud.$solicitudId');
+          WebSocketService.unsubscribe('tracking.$solicitudId');
+        }
         }
         notifyListeners();
-      } catch (_) {}
+      });
+
+      WebSocketService.subscribeToTracking(solicitudId, (data) {
+      final lat = (data['lat'] as num).toDouble();
+      final lng = (data['lng'] as num).toDouble();
+      _ubicacionAmbulancia = LatLng(lat, lng);
+      notifyListeners();
     });
-  }
+
+
+    }
+
 
   Future<void> cancelarSolicitud() async {
     if (_solicitudActiva == null) return;
     try {
-      await SolicitudService.cancelar(_solicitudActiva!.id);
-      _pollingTimer?.cancel();
+      final id = _solicitudActiva!.id;
+      await SolicitudService.cancelar(id);
+
+      WebSocketService.unsubscribe('private-solicitud.$id');
+      WebSocketService.unsubscribe('tracking.$id');
       _solicitudActiva = null;
+      _ubicacionAmbulancia = null;
       _estado          = SolicitudEstado.idle;
       notifyListeners();
     } catch (e) {
@@ -128,7 +137,7 @@ class SolicitudProvider extends ChangeNotifier {
 
   @override
   void dispose() {
-    _pollingTimer?.cancel();
+    WebSocketService.disconnect();
     super.dispose();
   }
 }

@@ -1,6 +1,7 @@
 import 'package:animate_do/animate_do.dart';
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../widgets/sos_logo.dart';
 import 'login_screen.dart';
 import 'login_paramedico_screen.dart';
 
@@ -23,14 +24,7 @@ class RoleSelectionScreen extends StatelessWidget {
               FadeInDown(
                 child: Column(
                   children: [
-                    Container(
-                      width: 100, height: 100,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.emergency, color: Colors.white, size: 56),
-                    ),
+                    const SosLogo(size: 110),
                     const SizedBox(height: 24),
                     const Text('SOS Go',
                       style: TextStyle(
