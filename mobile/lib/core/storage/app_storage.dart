@@ -5,8 +5,9 @@ class AppStorage {
     aOptions: AndroidOptions(encryptedSharedPreferences: true),
   );
 
-  static const _keyToken  = 'auth_token';
-  static const _keyUserId = 'user_id';
+  static const _keyToken     = 'auth_token';
+  static const _keyUserId    = 'user_id';
+  static const _keyUserType  = 'user_type'; // 'usuario' | 'paramedico'
 
   static Future<void> saveToken(String token) =>
       _storage.write(key: _keyToken, value: token);
@@ -21,6 +22,12 @@ class AppStorage {
     final v = await _storage.read(key: _keyUserId);
     return v != null ? int.tryParse(v) : null;
   }
+
+  static Future<void> saveUserType(String type) =>
+      _storage.write(key: _keyUserType, value: type);
+
+  static Future<String?> getUserType() =>
+      _storage.read(key: _keyUserType);
 
   static Future<void> clear() => _storage.deleteAll();
 

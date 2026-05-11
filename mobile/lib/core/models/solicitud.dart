@@ -30,11 +30,20 @@ class Solicitud {
     notas          : json['notas'] as String?,
     esParaOtro     : json['es_para_otro'] as bool? ?? false,
     tiempoEstimado : json['tiempo_estimado'] as int?,
-    fechaHora      : DateTime.parse(json['fecha_hora'] as String),
+    fechaHora      : _parseFecha(json['fecha_hora']),
     estadoActual   : json['estado_actual'] as String? ?? 'pendiente',
     ambulancia     : json['ambulancia'] as Map<String, dynamic>?,
     tipoEmergencia : json['tipo_emergencia'] as Map<String, dynamic>?,
   );
+
+  static DateTime _parseFecha(dynamic valor) {
+    if (valor == null) return DateTime.now();
+    try {
+      return DateTime.parse(valor.toString());
+    } catch (_) {
+      return DateTime.now();
+    }
+  }
 
   bool get estaActiva => ['pendiente', 'asignada', 'en_camino', 'en_escena'].contains(estadoActual);
 }

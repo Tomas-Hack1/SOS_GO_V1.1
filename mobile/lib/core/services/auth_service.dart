@@ -19,6 +19,7 @@ class AuthService {
 
     await AppStorage.saveToken(token);
     await AppStorage.saveUserId(usuario.id);
+    await AppStorage.saveUserType('usuario');
 
     return usuario;
   }
@@ -52,6 +53,7 @@ class AuthService {
 
     await AppStorage.saveToken(token);
     await AppStorage.saveUserId(usuario.id);
+    await AppStorage.saveUserType('usuario');
 
     return usuario;
   }

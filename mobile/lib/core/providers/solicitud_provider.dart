@@ -15,6 +15,7 @@ class SolicitudProvider extends ChangeNotifier {
   LatLng?          _ubicacionActual;
   LatLng?          _ubicacionAmbulancia;
   String?          _error;
+  bool             _cargandoTipos   = false;
   Timer?           _pollingTimer;
 
   SolicitudEstado      get estado             => _estado;
@@ -23,12 +24,18 @@ class SolicitudProvider extends ChangeNotifier {
   LatLng?              get ubicacionActual    => _ubicacionActual;
   LatLng?              get ubicacionAmbulancia=> _ubicacionAmbulancia;
   String?              get error              => _error;
+  bool                 get cargandoTipos      => _cargandoTipos;
 
   Future<void> cargarTiposEmergencia() async {
+    _cargandoTipos = true;
+    notifyListeners();
     try {
       _tipos = await SolicitudService.getTiposEmergencia();
-      notifyListeners();
-    } catch (_) {}
+    } catch (e) {
+      _error = 'No se pudo conectar al servidor. Verifica tu conexión.';
+    }
+    _cargandoTipos = false;
+    notifyListeners();
   }
 
   Future<void> obtenerUbicacion() async {
