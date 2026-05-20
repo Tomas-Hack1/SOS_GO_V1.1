@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
+import 'package:latlong2/latlong.dart'; // Mantenerlo, es vital para LatLng
 import 'package:provider/provider.dart';
-import '../core/providers/solicitud_provider.dart'; // Ruta corregida a lib/core/providers
+import '../core/providers/solicitud_provider.dart';
 
 class MapaSeguimiento extends StatelessWidget {
   const MapaSeguimiento({super.key});
@@ -11,54 +11,40 @@ class MapaSeguimiento extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<SolicitudProvider>(
       builder: (context, provider, child) {
-        final ubicacionActual = provider.ubicacionActual;
-        final ubicacionAmbulancia = provider.ubicacionAmbulancia;
+        final LatLng? ubicacionActual = provider.ubicacionActual;
+        final LatLng? ubicacionAmbulancia = provider.ubicacionAmbulancia;
 
+        // Si no hay ubicación del usuario, mostramos carga
         if (ubicacionActual == null) {
           return const Center(
-            child: CircularProgressIndicator(),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 10),
+                Text("Obteniendo tu ubicación..."),
+              ],
+            ),
           );
         }
 
+        // El mapa se centra en la ambulancia si existe, si no, en el usuario
         final centerPoint = ubicacionAmbulancia ?? ubicacionActual;
 
         return FlutterMap(
           options: MapOptions(
             initialCenter: centerPoint,
             initialZoom: 16.0,
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate, // Evita rotar el mapa por accidente
+            ),
           ),
           children: [
             TileLayer(
               urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
               userAgentPackageName: 'com.sos_go.app',
             ),
-            MarkerLayer(
-              markers: [
-                // Marcador del Usuario
-                Marker(
-                  point: ubicacionActual,
-                  width: 50,
-                  height: 50,
-                  child: const Icon(
-                    Icons.person_pin_circle,
-                    color: Colors.blue,
-                    size: 50,
-                  ),
-                ),
-                // Marcador de la Ambulancia
-                if (ubicacionAmbulancia != null)
-                  Marker(
-                    point: ubicacionAmbulancia,
-                    width: 50,
-                    height: 50,
-                    child: const Icon(
-                      Icons.emergency,
-                      color: Colors.red,
-                      size: 50,
-                    ),
-                  ),
-              ],
-            ),
+            // Capa de Línea (Ruta)
             if (ubicacionAmbulancia != null)
               PolylineLayer(
                 polylines: [
@@ -66,10 +52,38 @@ class MapaSeguimiento extends StatelessWidget {
                     points: [ubicacionActual, ubicacionAmbulancia],
                     color: Colors.red.withOpacity(0.5),
                     strokeWidth: 4.0,
-                    isDotted: true,
+                    pattern: const StrokePattern.dotted(), // Corrección aplicada
                   ),
                 ],
               ),
+            // Capa de Marcadores
+            MarkerLayer(
+              markers: [
+                // Marcador del Usuario (Punto Azul)
+                Marker(
+                  point: ubicacionActual,
+                  width: 50,
+                  height: 50,
+                  child: const Icon(
+                    Icons.person_pin_circle,
+                    color: Colors.blue,
+                    size: 45,
+                  ),
+                ),
+                // Marcador de la Ambulancia (Icono Médico)
+                if (ubicacionAmbulancia != null)
+                  Marker(
+                    point: ubicacionAmbulancia,
+                    width: 50,
+                    height: 50,
+                    child: const Icon(
+                      Icons.local_hospital, // Icono más descriptivo para ambulancia
+                      color: Colors.red,
+                      size: 45,
+                    ),
+                  ),
+              ],
+            ),
           ],
         );
       },

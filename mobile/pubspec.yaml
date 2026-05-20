@@ -51,8 +51,6 @@ flutter:
   uses-material-design: true
   assets:
     - .env
-    - assets/images/
-    - assets/icons/
   fonts:
     - family: Poppins
       fonts:

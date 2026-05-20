@@ -41,9 +41,9 @@ class ParamedicoSolicitudProvider extends ChangeNotifier {
       if (_activa?.id == solicitudId) {
         _activa = await ParamedicoService.getSolicitud(solicitudId);
 
-        if(estado == 'en_curso' || estado == 'aceptada') {
+        if (estado == 'asignada') {
           _conectarASolicitud(solicitudId);
-        } else if(estado == 'finalizada' || estado == 'cancelada') {
+        } else if (estado == 'finalizada' || estado == 'cancelada') {
           detenerEnvioGPS();
           WebSocketService.unsubscribe('private-solicitud.$solicitudId');
       }
@@ -86,10 +86,10 @@ class ParamedicoSolicitudProvider extends ChangeNotifier {
         _ubicacionActual = pos;
         notifyListeners();
 
-        if(turno.ambulanciaPlaca != null) {
+        if(turno.ambulanciaId != null) {
           try {
             await ParamedicoService.enviarUbicacion(
-              ambulanciaId : turno.id,
+              ambulanciaId : turno.ambulanciaId!,
               lat          : pos.latitude,
               lng          : pos.longitude,
             );

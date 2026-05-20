@@ -43,12 +43,14 @@ class Paramedico {
 class TurnoActivo {
   final int    id;
   final String estado;
+  final int?   ambulanciaId;
   final String? ambulanciaPlaca;
   final String? ambulanciaTipo;
 
   const TurnoActivo({
     required this.id,
     required this.estado,
+    this.ambulanciaId,
     this.ambulanciaPlaca,
     this.ambulanciaTipo,
   });
@@ -59,6 +61,7 @@ class TurnoActivo {
     return TurnoActivo(
       id             : json['id'] as int,
       estado         : json['estado'] as String,
+      ambulanciaId   : ambulancia?['id'] as int?,
       ambulanciaPlaca: ambulancia?['placa'] as String?,
       ambulanciaTipo : tipo?['nombre'] as String?,
     );

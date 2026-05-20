@@ -32,9 +32,10 @@ class ApiService {
           if (navigatorKey.currentContext != null) {
             Navigator.of(navigatorKey.currentContext!).pushAndRemoveUntil(
               MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-              (route) => false,);
+              (route) => false,
+            );
+          }
         }
-      }    
         handler.next(error);
       },
     ));

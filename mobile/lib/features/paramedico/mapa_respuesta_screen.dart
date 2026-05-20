@@ -126,9 +126,9 @@ class _MapaRespuestaScreenState extends State<MapaRespuestaScreen> {
   }
 }
 
-class _PanelControlParamedico extends StatelessWidget {
-  final int solicitudId;
-  final String estadoActual;
+class _PanelControlParamedico extends StatefulWidget {
+  final int     solicitudId;
+  final String  estadoActual;
   final String? notas;
 
   const _PanelControlParamedico({
@@ -138,9 +138,28 @@ class _PanelControlParamedico extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final prov = context.read<ParamedicoSolicitudProvider>();
+  State<_PanelControlParamedico> createState() => _PanelControlParamedicoState();
+}
 
+class _PanelControlParamedicoState extends State<_PanelControlParamedico> {
+  bool _loading = false;
+
+  Future<void> _cambiarEstado(String nuevoEstado, {bool cerrar = false}) async {
+    setState(() => _loading = true);
+    final prov = context.read<ParamedicoSolicitudProvider>();
+    final ok   = await prov.actualizarEstado(widget.solicitudId, nuevoEstado);
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (ok && cerrar) Navigator.pop(context);
+    if (!ok && prov.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(prov.error!), backgroundColor: AppColors.error));
+      prov.clearError();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: const BoxDecoration(
@@ -153,68 +172,156 @@ class _PanelControlParamedico extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (notas != null && notas!.isNotEmpty) ...[
-              const Text('Notas del usuario:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+            // Indicador de etapa
+            _buildEtapaBanner(),
+            const SizedBox(height: 12),
+
+            if (widget.notas != null && widget.notas!.isNotEmpty) ...[
+              const Text('Notas del paciente:',
+                style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w700, fontSize: 13)),
               const SizedBox(height: 4),
-              Text(notas!, style: const TextStyle(color: AppColors.textSecondary)),
+              Text(widget.notas!,
+                style: const TextStyle(fontFamily: 'Poppins', color: AppColors.textSecondary, fontSize: 13)),
               const Divider(height: 20),
             ],
-            
-            // Lógica de botones según el estado
-            if (estadoActual == 'pendiente')
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
-                  onPressed: () => prov.actualizarEstado(solicitudId, 'en_curso'),
-                  child: const Text('ACEPTAR Y PONER EN CURSO', style: TextStyle(fontWeight: FontWeight.bold)),
-                ),
-              )
-            else if (estadoActual == 'en_curso')
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.success, 
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14)
-                      ),
-                      onPressed: () async {
-                        final ok = await prov.actualizarEstado(solicitudId, 'finalizada');
-                        if (ok && context.mounted) Navigator.pop(context); // Regresa a la lista
-                      },
-                      child: const Text('FINALIZAR', style: TextStyle(fontWeight: FontWeight.bold)),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.error,
-                        side: const BorderSide(color: AppColors.error),
-                        padding: const EdgeInsets.symmetric(vertical: 14)
-                      ),
-                      onPressed: () async {
-                        final ok = await prov.actualizarEstado(solicitudId, 'cancelada');
-                        if (ok && context.mounted) Navigator.pop(context);
-                      },
-                      child: const Text('CANCELAR'),
-                    ),
-                  ),
-                ],
-              )
-            else
-              Center(
-                child: Text(
-                  'Solicitud $estadoActual',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.textSecondary),
-                ),
-              ),
+
+            _buildBotones(),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildEtapaBanner() {
+    final info = _etapaInfo[widget.estadoActual];
+    if (info == null) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color       : (info['color'] as Color).withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border      : Border.all(color: (info['color'] as Color).withValues(alpha: 0.3)),
+      ),
+      child: Row(children: [
+        Icon(info['icono'] as IconData, color: info['color'] as Color, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(info['label'] as String,
+            style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w700,
+              color: info['color'] as Color, fontSize: 14)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _buildBotones() {
+    if (_loading) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 16),
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+    }
+
+    switch (widget.estadoActual) {
+      case 'pendiente':
+        return _botonPrimario(
+          label  : 'ACEPTAR EMERGENCIA',
+          icono  : Icons.check_circle_outline,
+          color  : AppColors.primary,
+          onTap  : () => _cambiarEstado('asignada'),
+        );
+
+      case 'asignada':
+        return _botonPrimario(
+          label  : 'SALIR EN CAMINO',
+          icono  : Icons.airport_shuttle,
+          color  : AppColors.secondary,
+          onTap  : () => _cambiarEstado('en_camino'),
+        );
+
+      case 'en_camino':
+        return _botonPrimario(
+          label  : 'LLEGUÉ A LA ESCENA',
+          icono  : Icons.location_on,
+          color  : AppColors.warning,
+          onTap  : () => _cambiarEstado('en_escena'),
+        );
+
+      case 'en_escena':
+        return Row(children: [
+          Expanded(
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.success,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () => _cambiarEstado('finalizada', cerrar: true),
+              icon : const Icon(Icons.check_circle, size: 18),
+              label: const Text('FINALIZAR',
+                style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w800)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.error,
+                side: const BorderSide(color: AppColors.error),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              onPressed: () => _cambiarEstado('cancelada', cerrar: true),
+              icon : const Icon(Icons.cancel_outlined, size: 18),
+              label: const Text('CANCELAR',
+                style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ]);
+
+      default:
+        return Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text('Solicitud ${widget.estadoActual}',
+              style: const TextStyle(fontFamily: 'Poppins',
+                fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+          ),
+        );
+    }
+  }
+
+  Widget _botonPrimario({
+    required String   label,
+    required IconData icono,
+    required Color    color,
+    required VoidCallback onTap,
+  }) => SizedBox(
+    width: double.infinity, height: 52,
+    child: ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: color,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        elevation: 2,
+      ),
+      onPressed: onTap,
+      icon : Icon(icono, size: 20),
+      label: Text(label,
+        style: const TextStyle(fontFamily: 'Poppins',
+          fontWeight: FontWeight.w800, fontSize: 15, letterSpacing: 0.5)),
+    ),
+  );
+
+  static const _etapaInfo = {
+    'pendiente' : {'label': 'Nueva emergencia — pendiente de aceptar', 'icono': Icons.hourglass_empty,    'color': AppColors.textSecondary},
+    'asignada'  : {'label': 'Asignada — listo para salir',              'icono': Icons.check_circle,       'color': AppColors.primary},
+    'en_camino' : {'label': 'En camino hacia el paciente',              'icono': Icons.airport_shuttle,    'color': AppColors.secondary},
+    'en_escena' : {'label': 'En escena — atendiendo al paciente',       'icono': Icons.medical_services,   'color': AppColors.warning},
+    'finalizada': {'label': 'Atención finalizada',                      'icono': Icons.check_circle,       'color': AppColors.success},
+    'cancelada' : {'label': 'Solicitud cancelada',                      'icono': Icons.cancel,             'color': AppColors.error},
+  };
 }
